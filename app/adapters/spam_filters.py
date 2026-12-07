@@ -113,6 +113,7 @@ class LLMSpamFilter:
         for temperature in (0, 0.7):
             payload = {
                 "model": self._model,
+                "stream": False,
                 "temperature": temperature,
                 "messages": [
                     {"role": "system", "content": _SPAM_SYSTEM_PROMPT},

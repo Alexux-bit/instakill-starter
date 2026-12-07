@@ -75,6 +75,7 @@ class FunnyfyService:
         }
         base_payload = {
             "model": self._model,
+            "stream": False,
             "messages": [
                 {"role": "system", "content": _SYSTEM_PROMPT},
                 {"role": "user", "content": text},

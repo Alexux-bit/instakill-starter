@@ -55,11 +55,12 @@ def test_funnyfy_returns_a_validated_tool_suggestion(client) -> None:
         "original": "A rainy day.",
         "rewritten": "The original, but funnier.",
         "style": "pun",
-        "model": "google/gemma-4-e2b",
+        "model": "llama3.2:latest",
     }
     payload, timeout = client.app.state.funnyfy_service._client.calls[-1]
     assert timeout == 30
     assert payload["tools"][0]["function"]["name"] == "propose_rewrite"
+    assert payload["stream"] is False
     assert set(payload["tools"][0]["function"]["parameters"]["properties"]) == {
         "rewritten_text",
         "style",
@@ -173,6 +174,16 @@ def test_classifier_adapter_and_environment_configuration(monkeypatch) -> None:
     monkeypatch.setenv("SPAM_FILTER", "unknown")
     with pytest.raises(ValueError, match="SPAM_FILTER"):
         Settings.from_env()
+
+
+def test_ollama_is_the_default_local_llm(monkeypatch) -> None:
+    for name in ("LLM_URL", "LLM_MODEL"):
+        monkeypatch.delenv(name, raising=False)
+
+    settings = Settings.from_env()
+
+    assert settings.llm_url == "http://localhost:11434/v1/chat/completions"
+    assert settings.llm_model == "llama3.2:latest"
 
 
 def test_llm_prompt_injection_is_data_and_cannot_execute_app_actions(client) -> None:

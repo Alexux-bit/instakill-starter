@@ -81,6 +81,9 @@ class FakeEncoder:
 def client(tmp_path, monkeypatch) -> TestClient:
     monkeypatch.setenv("INSTAKILL_DB_PATH", str(tmp_path / "test.db"))
     monkeypatch.setenv("SPAM_FILTER", "classifier")
+    monkeypatch.setenv("LLM_URL", "http://localhost:11434/v1/chat/completions")
+    monkeypatch.setenv("LLM_MODEL", "llama3.2:latest")
+    monkeypatch.setenv("LLM_TIMEOUT_SECONDS", "30")
     seed()
     application = create_app(
         encoder=FakeEncoder(),

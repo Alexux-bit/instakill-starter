@@ -31,9 +31,9 @@ class Settings:
         if spam_filter not in {"classifier", "llm", "off"}:
             raise ValueError("SPAM_FILTER must be classifier, llm, or off.")
         llm_url = os.getenv(
-            "LLM_URL", "http://localhost:1234/v1/chat/completions"
+            "LLM_URL", "http://localhost:11434/v1/chat/completions"
         ).strip()
-        llm_model = os.getenv("LLM_MODEL", "google/gemma-4-e2b").strip()
+        llm_model = os.getenv("LLM_MODEL", "llama3.2:latest").strip()
         if not llm_url:
             raise ValueError("LLM_URL must not be empty.")
         if not llm_model:

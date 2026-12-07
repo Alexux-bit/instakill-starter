@@ -38,10 +38,29 @@ Set these environment variables before starting the API:
 
 | Variable | Meaning | Default |
 |---|---|---|
-| `LLM_URL` | Full OpenAI-compatible chat-completions endpoint | `http://localhost:1234/v1/chat/completions` |
-| `LLM_MODEL` | Model identifier passed to the local server | `google/gemma-4-e2b` |
+| `LLM_URL` | Full OpenAI-compatible chat-completions endpoint | `http://localhost:11434/v1/chat/completions` (Ollama) |
+| `LLM_MODEL` | Model identifier passed to the local server | `llama3.2:latest` |
 | `LLM_TIMEOUT_SECONDS` | Timeout for each local LLM request | `30` |
 | `SPAM_FILTER` | Active filter for post create/content edits: `classifier`, `llm`, or `off` | `classifier` |
+
+Ollama is supported through its OpenAI-compatible chat-completions API. Start
+Ollama (or run `ollama serve` in a separate terminal). If you want to use the
+default model, it must be installed first:
+
+```powershell
+ollama pull llama3.2:latest
+$env:LLM_URL = "http://localhost:11434/v1/chat/completions"
+$env:LLM_MODEL = "llama3.2:latest"
+$env:SPAM_FILTER = "llm"
+uvicorn app.main:app --reload
+```
+
+Run `ollama list` to see models already installed. If you have another model
+that supports tool calling and structured JSON output, set `LLM_MODEL` to its
+exact Ollama model name instead. In Bash, export the same variables with
+`export NAME=value`. The default model is also used for `/funnyfy`; selecting
+`SPAM_FILTER=llm` additionally uses it for post spam checks. Ollama model
+downloads are not part of app startup.
 
 `/moderation/check` always runs both filters regardless of `SPAM_FILTER`.
 The specialist classifier is CPU-only and loaded lazily. Install its optional
