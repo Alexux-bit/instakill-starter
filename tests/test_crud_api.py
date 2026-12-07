@@ -47,6 +47,7 @@ def test_post_crud_updates_search_index(client) -> None:
     post = created.json()
     assert post["content"] == "a newly created post"
     assert post["genres"] == ["Drama"]
+    assert post["spam_status"] == "ok"
     assert post["id"] in client.app.state.search_index.post_ids
 
     patched = client.patch(

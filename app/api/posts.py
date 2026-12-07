@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.domain.models import Post
+from app.services.moderation import check_one, status_from_verdict
 from app.repositories.posts import (
     create_post,
     delete_post,
@@ -74,6 +75,8 @@ def post_post(payload: PostCreate, request: Request) -> Post:
     except PostCompositionError as error:
         raise HTTPException(status_code=422, detail=str(error)) from None
     draft.genres = payload.genres
+    verdict = check_one(request.app.state.active_spam_filter, draft.content)
+    draft.spam_status = status_from_verdict(verdict)
     post = create_post(draft)
     request.app.state.search_index.add_post(post, request.app.state.encoder)
     return post
@@ -106,10 +109,20 @@ def patch_post(post_id: int, payload: PostPatch, request: Request) -> Post:
         raise HTTPException(status_code=422, detail="Post content must not be null.")
     if "genres" in payload.model_fields_set and payload.genres is None:
         raise HTTPException(status_code=422, detail="Post genres must not be null.")
+    if get_post(post_id) is None:
+        raise HTTPException(status_code=404, detail="Post not found.")
+    spam_status = None
+    if "content" in payload.model_fields_set and payload.content is not None:
+        verdict = check_one(
+            request.app.state.active_spam_filter,
+            payload.content,
+        )
+        spam_status = status_from_verdict(verdict)
     post = update_post(
         post_id,
         content=payload.content,
         genres=payload.genres,
+        spam_status=spam_status,
     )
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found.")

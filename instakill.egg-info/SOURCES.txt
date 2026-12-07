@@ -1,13 +1,19 @@
 README.md
 pyproject.toml
 app/__init__.py
+app/config.py
 app/learned.py
 app/main.py
+app/moderation.py
 app/ranking.py
 app/retrieval.py
 app/adapters/encoder.py
+app/adapters/local_llm.py
+app/adapters/spam_filters.py
 app/api/__init__.py
 app/api/feed.py
+app/api/funnyfy.py
+app/api/moderation.py
 app/api/posts.py
 app/api/search.py
 app/api/social.py
@@ -21,6 +27,8 @@ app/repositories/posts.py
 app/repositories/social.py
 app/repositories/users.py
 app/services/feed.py
+app/services/funnyfy.py
+app/services/moderation.py
 app/services/posts.py
 app/services/search.py
 instakill.egg-info/PKG-INFO
@@ -38,3 +46,5 @@ tests/test_rank_feed.py
 tests/test_retrieval.py
 tests/test_search_api.py
 tests/test_seed_movielens.py
+tests/test_spam_moderation.py
+docs/moderation.md
