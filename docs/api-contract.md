@@ -1,6 +1,6 @@
 # API contract
 
-The API includes user/post CRUD, follow and like operations, semantic search, and three feed strategies.
+The API includes user/post CRUD, follow and like operations, semantic search, three feed strategies, LLM rewrite suggestions, and spam moderation.
 
 ## `GET /feed`
 
@@ -217,3 +217,49 @@ Likes are unique per user/post pair. The MovieLens importer supplies the origina
 ## MovieLens importer
 
 Run `python scripts/seed_movielens.py <path-to-ml-latest-small.zip>`. It reads `ratings.csv` and `movies.csv` from the zip without extracting data, imports up to 200 users and 2,000 movies deterministically, and is safe to rerun. Each movie becomes a post authored by an imported user in deterministic round-robin order because MovieLens does not define authors. Movie genres are retained on posts; ratings of at least 4 become likes using the original rating timestamp. MovieLens IDs are recorded as internal source keys, and unrelated database rows are not deleted. The archive and extracted dataset are not repository files.
+
+## `POST /funnyfy`
+
+Accepts `{"text": "..."}` with non-whitespace text of 1–500 characters. Returns a non-persistent rewrite suggestion:
+
+```json
+{
+  "original": "I forgot my umbrella again.",
+  "rewritten": "My umbrella and I are in a long-distance relationship.",
+  "style": "pun",
+  "model": "google/gemma-4-e2b"
+}
+```
+
+The local model must call the fixed `propose_rewrite(rewritten_text, style)` tool. Its arguments are validated against a Pydantic-generated schema; tool output is only returned to the caller and is never executed as an application action. An invalid tool call is retried once.
+
+| Status | When |
+|---|---|
+| `422` | Input is empty, whitespace-only, longer than 500 characters, or malformed |
+| `503` | The configured local LLM is unreachable or times out |
+| `502` | Both attempts fail to provide valid `propose_rewrite` arguments |
+
+## Spam status and filters
+
+Every post has `spam_status`: `ok`, `spam`, or `unchecked`. `POST /posts` and a `PATCH /posts/{post_id}` that changes `content` check the configured filter; an available negative verdict sets `ok`, a positive verdict sets `spam`, and a failed/off filter sets `unchecked`. The post is always saved. Other patch fields do not trigger moderation. Seed data and MovieLens imports remain `unchecked`; ingestion does not call either model.
+
+The adapters implement one `SpamFilter.check(text)` interface. `SPAM_FILTER` selects `classifier`, `llm`, or `off` for post writes. The classifier is the pinned CPU `mshenoda/roberta-spam` model; the LLM uses structured JSON output and validates it with Pydantic. Both use `LLM_URL`, `LLM_MODEL`, and `LLM_TIMEOUT_SECONDS` as documented in the README. Model outputs are never treated as HTML or executable instructions.
+
+## `POST /moderation/check`
+
+Accepts `{"text": "..."}` and runs both filters regardless of the active write configuration. The request is not saved. A filter failure is represented by a `null` verdict; its peer still runs:
+
+```json
+{
+  "classifier": {
+    "verdict": {"is_spam": false, "category": null, "reason": null, "probability": 0.02},
+    "latency_ms": 190.0
+  },
+  "llm": {
+    "verdict": {"is_spam": true, "category": "promotion", "reason": "It advertises a product.", "probability": null},
+    "latency_ms": 773.0
+  }
+}
+```
+
+The endpoint accepts non-empty text up to 5,000 characters and does not alter posts or feed/search behavior.

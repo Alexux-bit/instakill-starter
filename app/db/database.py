@@ -28,7 +28,8 @@ CREATE TABLE IF NOT EXISTS post (
     content TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     genres TEXT NOT NULL DEFAULT '[]',
-    source_key TEXT
+    source_key TEXT,
+    spam_status TEXT NOT NULL DEFAULT 'unchecked'
 );
 
 CREATE TABLE IF NOT EXISTS follow (
@@ -67,6 +68,11 @@ def init_db() -> None:
             )
         if "source_key" not in post_columns:
             conn.execute("ALTER TABLE post ADD COLUMN source_key TEXT")
+        if "spam_status" not in post_columns:
+            conn.execute(
+                "ALTER TABLE post ADD COLUMN spam_status TEXT NOT NULL "
+                "DEFAULT 'unchecked'"
+            )
         conn.execute(
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_post_source_key "
             "ON post(source_key)"

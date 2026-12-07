@@ -34,5 +34,6 @@ def test_init_db_adds_genres_and_source_key_to_existing_post_table(
     connection = sqlite3.connect(database_path)
     columns = {row[1] for row in connection.execute("PRAGMA table_info(post)")}
     connection.close()
-    assert {"genres", "source_key"} <= columns
+    assert {"genres", "source_key", "spam_status"} <= columns
     assert list_posts()[0].genres == []
+    assert list_posts()[0].spam_status == "unchecked"
